@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>流量杀手 · 快速版</title>
+<title>咪咕视频流量消耗器</title>
 <style>
   :root{--bg:#0f1115;--card:#1a1d24;--line:#2a2f3a;--fg:#e8eaed;--mut:#8b93a1;--acc:#4f8cff;--ok:#37d399;--warn:#ffb020}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px;max-width:560px;margin:0 auto}
-  h1{font-size:18px;margin:8px 0 16px;display:flex;align-items:center;gap:8px}
+  h1{font-size:18px;margin:8px 0 4px;display:flex;align-items:center;gap:8px}
+  .sub{font-size:12px;color:var(--mut);margin:0 0 16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
   input,select{width:100%;background:#11141a;border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font-size:15px;outline:none}
@@ -19,24 +20,28 @@
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .stat{background:#11141a;border:1px solid var(--line);border-radius:12px;padding:12px}
   .stat .k{font-size:12px;color:var(--mut)}
-  .stat .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .v{font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
   .stat.full{grid-column:1/3}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut)}
   .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-  .hint{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.6}
+  .hint{font-size:12px;color:var(--mut);margin-top:0;line-height:1.7}
   .hint b{color:var(--warn)}
+  .sw{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--fg)}
+  .sw input{width:auto}
 </style>
 </head>
 <body>
-<h1><span id="dot" class="dot"></span>流量杀手 · 快速版</h1>
+<h1><span id="dot" class="dot"></span>咪咕视频流量消耗器</h1>
+<p class="sub">目标域 cmvideo.cn（咪咕视频）· 纯前端 · 零依赖</p>
 
 <div class="card">
-  <label>下载直链（必须 https、大文件、CORS 允许）</label>
-  <input id="url" type="url" inputmode="url" value="https://freeserver.migufun.com/resource/beta/video/system/20210924112351666.mp4">
+  <label>下载直链（https）</label>
+  <input id="url" type="url" inputmode="url" value="https://img.cmvideo.cn/publish/noms/2022/10/14/1O3VIGPVP6HTS.jpg">
   <div class="row" style="margin-top:10px">
-    <div><label>线程</label><input id="threads" type="number" value="16" min="1" max="64"></div>
+    <div><label>线程</label><input id="threads" type="number" value="32" min="1" max="128"></div>
     <div><label>上限 GB（0=不限）</label><input id="cap" type="number" value="0" min="0" step="0.1"></div>
   </div>
+  <label class="sw"><input id="bust" type="checkbox" checked> 每次请求加随机参数防缓存（推荐开）</label>
   <button id="btn">开始</button>
 </div>
 
@@ -44,54 +49,60 @@
   <div class="stats">
     <div class="stat full"><div class="k">累计消耗</div><div class="v" id="total">0 B</div></div>
     <div class="stat"><div class="k">实时速度</div><div class="v" id="speed">0 B/s</div></div>
+    <div class="stat"><div class="k">请求频率</div><div class="v" id="rps">0 /s</div></div>
+    <div class="stat"><div class="k">请求次数</div><div class="v" id="reqs">0</div></div>
     <div class="stat"><div class="k">运行时长</div><div class="v" id="dur">0s</div></div>
   </div>
 </div>
 
 <div class="card hint">
-  · 默认节点为咪咕快游 21MB 大文件（实测 7–14 MB/s），域名 <b>migufun.com</b>，不等于咪咕视频 cmvideo.cn。<br>
-  · 先跑 50MB 去中国移动 App 核对是否计入你的定向包；不计入就换咪咕视频 App 抓到的 cmvideo.cn 分片直链。<br>
-  · 跑流时保持本页在前台，系统会申请屏幕常亮；切后台可能被系统限速/挂起。
+  · 默认节点是咪咕视频域 <b>cmvideo.cn</b> 的图片（单文件约 164B），靠<b>高频重复请求</b>累积流量，速度看「请求频率」比看 MB/s 更实在。<br>
+  · 该域为 HTTP/2，浏览器把多线程复用到一条连接，线程加到几十后边际递减，费电不提速，默认 32 够用。<br>
+  · 先跑一会儿，去中国移动 App 核对这部分是否计入「咪咕视频」定向包；不计入说明当地计费不认该域，只能换 App 内抓的链接。<br>
+  · 跑流时保持本页在前台，已申请屏幕常亮；切后台可能被系统限速或挂起。
 </div>
 
 <script>
-// ponytail: totalBytes 用 number，单页 <9PB 安全，无需 BigInt；同域走 HTTP/2 多路复用，线程>16 收益递减
+// ponytail: 小文件高频场景，单文件<9PB 内 number 计数安全；同域 H2 多路复用，线程>32 收益递减
 const $ = id => document.getElementById(id);
-const UNITS = ['B','KB','MB','GB','TB'];
+const UNITS=['B','KB','MB','GB','TB'];
 function fmt(n){let i=0;while(n>=1024&&i<UNITS.length-1){n/=1024;i++;}return n.toFixed(i?1:0)+' '+UNITS[i];}
 
-let run=false, total=0, capBytes=0, workers=[], timer=null, wake=null, t0=0, lastT=0, lastB=0;
+let run=false,total=0,reqs=0,capBytes=0,workers=[],timer=null,wake=null,t0=0,lastT=0,lastB=0,lastR=0;
 
+function bustUrl(u){
+  if(!$('bust').checked)return u;
+  return u+(u.includes('?')?'&':'?')+'_='+Math.random().toString(36).slice(2)+Date.now();
+}
 async function worker(){
   while(run){
     try{
-      const r=await fetch($('url').value,{cache:'no-store',referrerPolicy:'no-referrer'});
+      const r=await fetch(bustUrl($('url').value),{cache:'no-store',referrerPolicy:'no-referrer'});
       const reader=r.body.getReader();
       while(run){
-        const {value,done}=await reader.read();
+        const{value,done}=await reader.read();
         if(done)break;
         total+=value.length;
-        if(capBytes&&total>=capBytes){stop();return;}
       }
-      reader.releaseLock&&reader.releaseLock();
-    }catch(e){if(run)await new Promise(s=>setTimeout(s,500)); // 出错退避半秒再重连
+      reqs++;
+      if(capBytes&&total>=capBytes){stop();return;}
+    }catch(e){if(run)await new Promise(s=>setTimeout(s,300)); // 出错退避300ms再重连
     }
   }
 }
-
 function tick(){
-  const now=performance.now();
-  const dt=(now-lastT)/1000;
+  const now=performance.now(),dt=(now-lastT)/1000;
   $('speed').textContent=fmt((total-lastB)/dt)+'/s';
+  $('rps').textContent=Math.round((reqs-lastR)/dt)+' /s';
   $('total').textContent=fmt(total);
+  $('reqs').textContent=reqs.toLocaleString();
   $('dur').textContent=Math.round((now-t0)/1000)+'s';
-  lastT=now;lastB=total;
+  lastT=now;lastB=total;lastR=reqs;
 }
-
 async function start(){
-  const n=Math.min(64,Math.max(1,+$('threads').value||16));
+  const n=Math.min(128,Math.max(1,+$('threads').value||32));
   capBytes=(+$('cap').value||0)*1073741824;
-  run=true;workers=[];total=0;t0=lastT=performance.now();lastB=0;
+  run=true;workers=[];total=0;reqs=0;t0=lastT=performance.now();lastB=0;lastR=0;
   $('btn').textContent='停止';$('btn').classList.add('run');$('dot').classList.add('on');
   for(let i=0;i<n;i++)workers.push(worker());
   timer=setInterval(tick,1000);tick();
